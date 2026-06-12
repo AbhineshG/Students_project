@@ -1,0 +1,254 @@
+{% extends 'base.html' %}
+{% block title %}Customer Sentiment Analysis{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+  <span class="solution-tag">Solution 2</span>
+  <h1 class="h3 fw-bold">Customer Sentiment Analysis</h1>
+  <p class="text-muted">Analyze product reviews and social-media comments to gauge sentiment and recommend improvements.</p>
+</div>
+
+<div class="sentiment-layout">
+  <!-- Filter sidebar -->
+  <aside class="filter-sidebar" id="filterSidebar">
+    <div class="filter-sidebar-header">
+      <h2 class="filter-title">Filters</h2>
+      <button type="button" class="btn-close-sidebar d-lg-none" id="closeSidebar" aria-label="Close">&times;</button>
+    </div>
+
+    <form method="get" id="filterForm">
+      <div class="filter-section">
+        <label class="filter-label">Product</label>
+        <select name="product" class="form-select form-select-sm filter-select">
+          <option value="">All Products</option>
+          {% for p in filter_options.products %}
+          <option value="{{ p }}" {% if active_filters.product == p %}selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select>
+        <div class="filter-quick-btns mt-2">
+          {% for p in filter_options.products %}
+          <a href="?product={{ p|urlencode }}{% if active_filters.sentiment %}&sentiment={{ active_filters.sentiment }}{% endif %}{% if active_filters.source %}&source={{ active_filters.source }}{% endif %}{% if active_filters.platform %}&platform={{ active_filters.platform }}{% endif %}"
+             class="filter-chip {% if active_filters.product == p %}active{% endif %}">{{ p }}</a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <label class="filter-label">Sentiment</label>
+        <div class="filter-btn-group">
+          <a href="?{% if active_filters.product %}product={{ active_filters.product|urlencode }}&{% endif %}{% if active_filters.source %}source={{ active_filters.source }}&{% endif %}{% if active_filters.platform %}platform={{ active_filters.platform }}{% endif %}"
+             class="filter-btn {% if not active_filters.sentiment %}active{% endif %}">All</a>
+          {% for s in filter_options.sentiments %}
+          <a href="?{% if active_filters.product %}product={{ active_filters.product|urlencode }}&{% endif %}sentiment={{ s }}{% if active_filters.source %}&source={{ active_filters.source }}{% endif %}{% if active_filters.platform %}&platform={{ active_filters.platform }}{% endif %}"
+             class="filter-btn filter-{{ s }} {% if active_filters.sentiment == s %}active{% endif %}">{{ s|title }}</a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <label class="filter-label">Review Source</label>
+        <select name="source" class="form-select form-select-sm filter-select">
+          <option value="">All Sources</option>
+          {% for s in filter_options.sources %}
+          <option value="{{ s }}" {% if active_filters.source == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-section">
+        <label class="filter-label">Social Platform</label>
+        <select name="platform" class="form-select form-select-sm filter-select">
+          <option value="">All Platforms</option>
+          {% for p in filter_options.platforms %}
+          <option value="{{ p }}" {% if active_filters.platform == p %}selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="submit" class="btn btn-teal btn-sm w-100 mb-2">Apply Filters</button>
+        <a href="{% url 'sentiment:dashboard' %}" class="btn btn-outline-secondary btn-sm w-100">Clear All</a>
+      </div>
+    </form>
+  </aside>
+
+  <!-- Main dashboard -->
+  <div class="sentiment-main">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <button type="button" class="btn btn-outline-secondary btn-sm d-lg-none" id="openSidebar">
+        ☰ Filters
+      </button>
+      {% if has_filters %}
+      <div class="active-filter-tags">
+        {% if active_filters.product %}
+        <span class="filter-tag">Product: <strong>{{ active_filters.product }}</strong></span>
+        {% endif %}
+        {% if active_filters.sentiment %}
+        <span class="filter-tag">Sentiment: <strong>{{ active_filters.sentiment|title }}</strong></span>
+        {% endif %}
+        {% if active_filters.source %}
+        <span class="filter-tag">Source: <strong>{{ active_filters.source }}</strong></span>
+        {% endif %}
+        {% if active_filters.platform %}
+        <span class="filter-tag">Platform: <strong>{{ active_filters.platform }}</strong></span>
+        {% endif %}
+        <a href="{% url 'sentiment:dashboard' %}" class="filter-tag clear-tag">Clear ×</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-3"><div class="stat-card"><div class="stat-value">{{ total_reviews }}</div><div class="stat-label">Product Reviews</div></div></div>
+      <div class="col-md-3"><div class="stat-card"><div class="stat-value">{{ total_comments }}</div><div class="stat-label">Social Comments</div></div></div>
+      <div class="col-md-3"><div class="stat-card"><div class="stat-value">{{ avg_review_score|floatformat:2 }}</div><div class="stat-label">Avg Review Score</div></div></div>
+      <div class="col-md-3"><div class="stat-card"><div class="stat-value">{{ avg_comment_score|floatformat:2 }}</div><div class="stat-label">Avg Social Score</div></div></div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-md-4">
+        <div class="chart-card">
+          <h3 class="chart-title">Sentiment Breakdown{% if active_filters.product %} — {{ active_filters.product }}{% endif %}</h3>
+          <canvas id="sentimentChart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="chart-card"><h3 class="chart-title">Social Platform Activity</h3><canvas id="platformChart" height="220"></canvas></div>
+      </div>
+      <div class="col-md-4">
+        <div class="chart-card">
+          <h3 class="chart-title">Product Sentiment Scores</h3>
+          {% if product_scores %}
+          <canvas id="productChart" height="220"></canvas>
+          {% else %}
+          <p class="text-muted small py-4 text-center">No product data for current filters.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-12">
+        <div class="chart-card">
+          <h3 class="chart-title">Social Comments{% if active_filters.product %} — {{ active_filters.product }}{% endif %}</h3>
+          <div class="table-responsive" style="max-height:320px;overflow-y:auto">
+            <table class="table table-sm table-hover">
+              <thead>
+                <tr><th>Product</th><th>Platform</th><th>Comment</th><th>Sentiment</th><th>Score</th><th>Date</th></tr>
+              </thead>
+              <tbody>
+                {% for c in recent_comments %}
+                <tr>
+                  <td>{{ c.product }}</td>
+                  <td>{{ c.platform }}</td>
+                  <td class="small">{{ c.text|truncatechars:70 }}</td>
+                  <td><span class="badge badge-{{ c.sentiment }}">{{ c.sentiment }}</span></td>
+                  <td>{{ c.score }}</td>
+                  <td class="small">{{ c.comment_date|date:"d M Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted small">No social comments match the current filters.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="chart-card">
+          <h3 class="chart-title">AI Recommendations</h3>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover">
+              <thead><tr><th>Area</th><th>Issue</th><th>Action</th></tr></thead>
+              <tbody>
+                {% for rec in recommendations %}
+                <tr><td>{{ rec.area }}</td><td>{{ rec.issue }}</td><td class="small text-muted">{{ rec.action }}</td></tr>
+                {% empty %}
+                <tr><td colspan="3" class="text-muted small">No negative reviews for current filters.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="chart-card">
+          <h3 class="chart-title">Recent Reviews{% if active_filters.product %} — {{ active_filters.product }}{% endif %}</h3>
+          <div class="table-responsive" style="max-height:280px;overflow-y:auto">
+            <table class="table table-sm">
+              <thead><tr><th>Product</th><th>Sentiment</th><th>Score</th><th>Source</th></tr></thead>
+              <tbody>
+                {% for r in recent_reviews %}
+                <tr>
+                  <td>{{ r.product }}</td>
+                  <td><span class="badge badge-{{ r.sentiment }}">{{ r.sentiment }}</span></td>
+                  <td>{{ r.score }}</td>
+                  <td>{{ r.source }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-muted small">No reviews match the current filters.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="filter-overlay d-lg-none" id="filterOverlay"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const colors = { positive: '#00B5AD', neutral: '#6B7C8A', negative: '#FF6358' };
+
+new Chart(document.getElementById('sentimentChart'), {
+  type: 'doughnut',
+  data: {
+    labels: [{% for s in sentiment_breakdown %}'{{ s.sentiment|title }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{ data: [{% for s in sentiment_breakdown %}{{ s.count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+      backgroundColor: [{% for s in sentiment_breakdown %}colors['{{ s.sentiment }}']{% if not forloop.last %},{% endif %}{% endfor %}] }]
+  },
+  options: { plugins: { legend: { position: 'bottom' } } }
+});
+
+new Chart(document.getElementById('platformChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for p in platform_breakdown %}'{{ p.platform }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{ label: 'Comments', data: [{% for p in platform_breakdown %}{{ p.count }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: '#3D4F5F' }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+});
+
+{% if product_scores %}
+new Chart(document.getElementById('productChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for p in product_scores %}'{{ p.product }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{ label: 'Avg Score', data: [{% for p in product_scores %}{{ p.avg_score|floatformat:2 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: '#00B5AD' }]
+  },
+  options: { indexAxis: 'y', plugins: { legend: { display: false } } }
+});
+{% endif %}
+
+const sidebar = document.getElementById('filterSidebar');
+const overlay = document.getElementById('filterOverlay');
+document.getElementById('openSidebar')?.addEventListener('click', () => {
+  sidebar.classList.add('open');
+  overlay.classList.add('show');
+});
+document.getElementById('closeSidebar')?.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  overlay.classList.remove('show');
+});
+overlay?.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  overlay.classList.remove('show');
+});
+</script>
+{% endblock %}

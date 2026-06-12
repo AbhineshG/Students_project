@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Predictive Sales Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+  <span class="solution-tag">Solution 6</span>
+  <h1 class="h3 fw-bold">Predictive Sales Forecasting</h1>
+  <p class="text-muted">Forecast sales trends based on historical data, seasonality, and market conditions.</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="stat-card"><div class="stat-value">₹{{ total_actual|floatformat:0 }}</div><div class="stat-label">Total Actual Sales</div></div></div>
+  <div class="col-md-3"><div class="stat-card"><div class="stat-value">₹{{ total_forecast|floatformat:0 }}</div><div class="stat-label">Total Forecast</div></div></div>
+  <div class="col-md-3"><div class="stat-card"><div class="stat-value">{{ accuracy|floatformat:1 }}%</div><div class="stat-label">Forecast Accuracy</div></div></div>
+  <div class="col-md-3"><div class="stat-card"><div class="stat-value">{{ insights|length }}</div><div class="stat-label">AI Insights</div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-8">
+    <div class="chart-card"><h3 class="chart-title">Monthly Actual vs Forecast</h3><canvas id="monthlyChart" height="120"></canvas></div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card"><h3 class="chart-title">By Category</h3><canvas id="categoryChart" height="120"></canvas></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="chart-card">
+      <h3 class="chart-title">AI Forecast Insights</h3>
+      {% for ins in insights %}
+      <div class="insight-item mb-3">
+        <div class="d-flex justify-content-between"><strong>{{ ins.title }}</strong><span class="badge bg-teal">{{ ins.confidence }}% conf.</span></div>
+        <p class="small text-muted mb-0">{{ ins.description }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="chart-card">
+      <h3 class="chart-title">Regional Performance</h3>
+      <canvas id="regionChart" height="200"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const months = [{% for m in monthly_totals %}'{{ m.month|date:"M" }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+new Chart(document.getElementById('monthlyChart'), {
+  type: 'line',
+  data: {
+    labels: months,
+    datasets: [
+      { label: 'Actual', data: [{% for m in monthly_totals %}{{ m.actual }}{% if not forloop.last %},{% endif %}{% endfor %}], borderColor: '#00B5AD', tension: 0.3 },
+      { label: 'Forecast', data: [{% for m in monthly_totals %}{{ m.forecast }}{% if not forloop.last %},{% endif %}{% endfor %}], borderColor: '#FF6358', borderDash: [5,5], tension: 0.3 }
+    ]
+  },
+  options: { plugins: { legend: { position: 'bottom' } } }
+});
+new Chart(document.getElementById('categoryChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for c in category_forecast %}'{{ c.product_category }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{ label: 'Forecast', data: [{% for c in category_forecast %}{{ c.forecast }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: '#3D4F5F' }]
+  },
+  options: { plugins: { legend: { display: false } } }
+});
+new Chart(document.getElementById('regionChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for r in region_data %}'{{ r.region }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [
+      { label: 'Actual', data: [{% for r in region_data %}{{ r.actual }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: '#00B5AD' },
+      { label: 'Forecast', data: [{% for r in region_data %}{{ r.forecast }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: '#3D4F5F' }
+    ]
+  },
+  options: { plugins: { legend: { position: 'bottom' } } }
+});
+</script>
+{% endblock %}

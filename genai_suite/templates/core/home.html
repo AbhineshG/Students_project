@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}Home — GenAI Business Suite{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+  <h1 class="h3 fw-bold">GenAI Business Analytics Suite</h1>
+  <p class="text-muted mb-0">Django web application implementing Project Charter solutions with dynamically loaded dummy data.</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-2 col-6"><div class="stat-card"><div class="stat-value">{{ stats.reviews }}</div><div class="stat-label">Reviews</div></div></div>
+  <div class="col-md-2 col-6"><div class="stat-card"><div class="stat-value">{{ stats.social }}</div><div class="stat-label">Social Comments</div></div></div>
+  <div class="col-md-2 col-6"><div class="stat-card"><div class="stat-value">{{ stats.sales_records }}</div><div class="stat-label">Sales Records</div></div></div>
+  <div class="col-md-2 col-6"><div class="stat-card"><div class="stat-value">{{ stats.competitors }}</div><div class="stat-label">Competitors</div></div></div>
+  <div class="col-md-2 col-6"><div class="stat-card"><div class="stat-value">{{ stats.surveys }}</div><div class="stat-label">Survey Responses</div></div></div>
+  <div class="col-md-2 col-6"><div class="stat-card"><div class="stat-value">{{ stats.opportunities }}</div><div class="stat-label">Opportunities</div></div></div>
+</div>
+
+<div class="row g-4">
+  {% for mod in modules %}
+  <div class="col-md-6">
+    <div class="module-card h-100">
+      <div class="module-badge">Solution {{ mod.number }}</div>
+      <h2 class="h5 fw-bold mt-2">{{ mod.title }}</h2>
+      <p class="text-muted">{{ mod.description }}</p>
+      <a href="{% url mod.url_name %}" class="btn btn-teal btn-sm">Open Dashboard →</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

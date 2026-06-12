@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/theme.ts","./src/types.ts","./src/vite-env.d.ts","./src/components/dashboard.tsx","./src/components/dashboardcard.tsx","./src/components/kpicard.tsx","./src/data/aggregations.ts","./src/data/sampledata.ts"],"version":"5.8.3"}

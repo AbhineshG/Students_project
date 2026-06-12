@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Automated Competitor Analysis{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+  <span class="solution-tag">Solution 11</span>
+  <h1 class="h3 fw-bold">Automated Competitor Analysis</h1>
+  <p class="text-muted">Summarize competitor strategies, pricing, and positioning for {{ industry }}.</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="stat-card"><div class="stat-value">{{ total_competitors }}</div><div class="stat-label">Competitors Tracked</div></div></div>
+  <div class="col-md-4"><div class="stat-card"><div class="stat-value">{{ avg_market_share|floatformat:1 }}%</div><div class="stat-label">Avg Market Share</div></div></div>
+  <div class="col-md-4"><div class="stat-card"><div class="stat-value">{{ recent_strategies|length }}</div><div class="stat-label">Recent Strategies</div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-5">
+    <div class="chart-card"><h3 class="chart-title">Market Share</h3><canvas id="shareChart" height="200"></canvas></div>
+  </div>
+  <div class="col-md-3">
+    <div class="chart-card"><h3 class="chart-title">Strategy Types</h3><canvas id="strategyChart" height="200"></canvas></div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card">
+      <h3 class="chart-title">Recent Strategy Updates</h3>
+      <ul class="list-group list-group-flush">
+        {% for s in recent_strategies %}
+        <li class="list-group-item px-0 py-2">
+          <strong>{{ s.competitor.name }}</strong> <span class="badge bg-secondary">{{ s.strategy_type }}</span>
+          <div class="small text-muted">{{ s.summary|truncatechars:80 }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="chart-card">
+  <h3 class="chart-title">Competitor Profiles</h3>
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Company</th><th>Share</th><th>Pricing</th><th>Positioning</th><th>Strength</th><th>Weakness</th></tr></thead>
+      <tbody>
+        {% for c in competitors %}
+        <tr>
+          <td><strong>{{ c.name }}</strong></td>
+          <td>{{ c.market_share }}%</td>
+          <td class="small">{{ c.pricing_strategy }}</td>
+          <td class="small">{{ c.positioning|truncatechars:60 }}</td>
+          <td class="small text-success">{{ c.strength|truncatechars:50 }}</td>
+          <td class="small text-danger">{{ c.weakness|truncatechars:50 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+new Chart(document.getElementById('shareChart'), {
+  type: 'pie',
+  data: {
+    labels: [{% for c in competitors %}'{{ c.name }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{ data: [{% for c in competitors %}{{ c.market_share }}{% if not forloop.last %},{% endif %}{% endfor %}],
+      backgroundColor: ['#00B5AD','#3D4F5F','#FF6358','#F5C518','#007A73'] }]
+  },
+  options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
+});
+new Chart(document.getElementById('strategyChart'), {
+  type: 'doughnut',
+  data: {
+    labels: [{% for s in strategy_by_type %}'{{ s.strategy_type }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{ data: [{% for s in strategy_by_type %}{{ s.count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+      backgroundColor: ['#00B5AD','#3D4F5F','#FF6358','#F5C518','#007A73'] }]
+  },
+  options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+});
+</script>
+{% endblock %}

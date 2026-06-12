@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+{% block title %}Consumer Insights Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header mb-3">
+  <span class="solution-tag">Solution 20</span>
+  <h1 class="h3 fw-bold">AI-Driven Consumer Insights Dashboard</h1>
+  <p class="text-muted mb-0">Visualize consumer data and sales trends using AI-powered analytics.</p>
+</div>
+
+<div class="insights-grid">
+  <div class="insights-card kpi-card-insights">
+    <h3 class="chart-title">Opportunity Count</h3>
+    <div class="kpi-big">{{ opportunity_count }}</div>
+  </div>
+
+  <div class="insights-card">
+    <h3 class="chart-title">Opportunity Count by Partner Driven, Opportunity Size</h3>
+    <canvas id="partnerSizeChart" height="160"></canvas>
+  </div>
+
+  <div class="insights-card">
+    <h3 class="chart-title">Opportunity Count by Partner Driven, Sales Stage</h3>
+    <canvas id="partnerStageChart" height="160"></canvas>
+  </div>
+
+  <div class="insights-card">
+    <h3 class="chart-title">Opportunity Count by Region</h3>
+    <canvas id="regionPieChart" height="160"></canvas>
+  </div>
+
+  <div class="insights-card kpi-card-insights">
+    <h3 class="chart-title">Revenue</h3>
+    <div class="kpi-big">{{ total_revenue_fmt }}</div>
+  </div>
+
+  <div class="insights-card span-2-insights">
+    <h3 class="chart-title">Opportunity Count by Month, Sales Stage</h3>
+    <canvas id="monthStageChart" height="140"></canvas>
+  </div>
+
+  <div class="insights-card">
+    <h3 class="chart-title">Opportunity Count by Region, Opportunity Size</h3>
+    <canvas id="regionSizeChart" height="160"></canvas>
+  </div>
+
+  <div class="insights-card">
+    <h3 class="chart-title">Opportunity Count by Sales Stage</h3>
+    <canvas id="funnelChart" height="160"></canvas>
+  </div>
+
+  <div class="insights-card">
+    <h3 class="chart-title">Average Revenue by Partner Driven, Opportunity Size</h3>
+    <canvas id="avgRevenueChart" height="160"></canvas>
+  </div>
+
+  <div class="insights-card span-2-insights">
+    <h3 class="chart-title">Revenue by Sales Stage, Partner Driven</h3>
+    <canvas id="revenueStageChart" height="140"></canvas>
+  </div>
+
+  <div class="insights-card">
+    <h3 class="chart-title">Average Revenue by Partner Driven, Opportunity Size</h3>
+    <canvas id="avgRevenueHChart" height="160"></canvas>
+  </div>
+
+  <div class="insights-card factored-stack">
+    <div class="kpi-card-insights mb-2">
+      <h3 class="chart-title">Factored Revenue</h3>
+      <div class="kpi-big">{{ total_factored_fmt }}</div>
+    </div>
+    <h3 class="chart-title">Factored Revenue by Opportunity Size</h3>
+    <canvas id="factoredChart" height="100"></canvas>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const C = { teal:'#00B5AD', gray:'#3D4F5F', coral:'#FF6358', yellow:'#F5C518', dteal:'#007A73', lgray:'#B8C4CE' };
+const chartOpts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } } };
+
+new Chart(document.getElementById('partnerSizeChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for r in partner_size %}'{{ r.partner }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [
+      { label: 'Small', data: [{% for r in partner_size %}{{ r.Small }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.teal },
+      { label: 'Medium', data: [{% for r in partner_size %}{{ r.Medium }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.gray },
+      { label: 'Large', data: [{% for r in partner_size %}{{ r.Large }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.coral }
+    ]
+  },
+  options: { ...chartOpts, scales: { y: { beginAtZero: true } } }
+});
+
+new Chart(document.getElementById('partnerStageChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for r in partner_stage %}'{{ r.partner }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [
+      { label: 'Lead', data: [{% for r in partner_stage %}{{ r.Lead }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.teal },
+      { label: 'Qualify', data: [{% for r in partner_stage %}{{ r.Qualify }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.gray },
+      { label: 'Solution', data: [{% for r in partner_stage %}{{ r.Solution }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.coral }
+    ]
+  },
+  options: { ...chartOpts, scales: { y: { beginAtZero: true } } }
+});
+
+new Chart(document.getElementById('regionPieChart'), {
+  type: 'pie',
+  data: {
+    labels: [{% for r in region_data %}'{{ r.name }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{ data: [{% for r in region_data %}{{ r.value }}{% if not forloop.last %},{% endif %}{% endfor %}],
+      backgroundColor: [C.gray, C.teal, C.coral] }]
+  },
+  options: chartOpts
+});
+
+new Chart(document.getElementById('monthStageChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for m in month_stage %}'{{ m.month }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [
+      { label: 'Lead', data: [{% for m in month_stage %}{{ m.Lead|floatformat:1 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.teal, stack: 's' },
+      { label: 'Qualify', data: [{% for m in month_stage %}{{ m.Qualify|floatformat:1 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.gray, stack: 's' },
+      { label: 'Solution', data: [{% for m in month_stage %}{{ m.Solution|floatformat:1 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.coral, stack: 's' },
+      { label: 'Proposal', data: [{% for m in month_stage %}{{ m.Proposal|floatformat:1 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.yellow, stack: 's' },
+      { label: 'Finalize', data: [{% for m in month_stage %}{{ m.Finalize|floatformat:1 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.dteal, stack: 's' }
+    ]
+  },
+  options: { ...chartOpts, scales: { x: { stacked: true }, y: { stacked: true, max: 100, ticks: { callback: v => v + '%' } } } }
+});
+
+new Chart(document.getElementById('regionSizeChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for r in region_size %}'{{ r.region }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [
+      { label: 'Small', data: [{% for r in region_size %}{{ r.Small }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.teal },
+      { label: 'Medium', data: [{% for r in region_size %}{{ r.Medium }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.gray },
+      { label: 'Large', data: [{% for r in region_size %}{{ r.Large }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.coral }
+    ]
+  },
+  options: { ...chartOpts, indexAxis: 'y', scales: { x: { beginAtZero: true } } }
+});
+
+new Chart(document.getElementById('funnelChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for f in funnel %}'{{ f.stage }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{
+      label: 'Count',
+      data: [{% for f in funnel %}{{ f.count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+      backgroundColor: [C.teal, C.gray, C.coral, C.yellow, C.dteal]
+    }]
+  },
+  options: { ...chartOpts, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+});
+
+const fmtM = v => '$' + (v/1e6).toFixed(0) + 'M';
+const fmtB = v => '$' + (v/1e9).toFixed(1) + 'bn';
+
+new Chart(document.getElementById('avgRevenueChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for r in avg_revenue %}'{{ r.partner }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [
+      { label: 'Small', data: [{% for r in avg_revenue %}{{ r.Small|floatformat:0 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.teal },
+      { label: 'Medium', data: [{% for r in avg_revenue %}{{ r.Medium|floatformat:0 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.gray },
+      { label: 'Large', data: [{% for r in avg_revenue %}{{ r.Large|floatformat:0 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.coral }
+    ]
+  },
+  options: { ...chartOpts, scales: { y: { ticks: { callback: fmtM } } } }
+});
+
+new Chart(document.getElementById('revenueStageChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for r in revenue_stage %}'{{ r.stage }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [
+      { label: 'No', data: [{% for r in revenue_stage %}{{ r.No|floatformat:0 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.teal },
+      { label: 'Yes', data: [{% for r in revenue_stage %}{{ r.Yes|floatformat:0 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.gray }
+    ]
+  },
+  options: { ...chartOpts, scales: { y: { ticks: { callback: fmtB } } } }
+});
+
+new Chart(document.getElementById('avgRevenueHChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Yes', 'No'],
+    datasets: [
+      { label: 'Small', data: [{{ avg_revenue.0.Small|floatformat:0 }}, {{ avg_revenue.1.Small|floatformat:0 }}], backgroundColor: C.teal },
+      { label: 'Medium', data: [{{ avg_revenue.0.Medium|floatformat:0 }}, {{ avg_revenue.1.Medium|floatformat:0 }}], backgroundColor: C.gray },
+      { label: 'Large', data: [{{ avg_revenue.0.Large|floatformat:0 }}, {{ avg_revenue.1.Large|floatformat:0 }}], backgroundColor: C.coral }
+    ]
+  },
+  options: { ...chartOpts, indexAxis: 'y', scales: { x: { ticks: { callback: fmtM } } } }
+});
+
+new Chart(document.getElementById('factoredChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for f in factored_by_size %}'{{ f.size }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{ data: [{% for f in factored_by_size %}{{ f.value|floatformat:0 }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: C.teal }]
+  },
+  options: { ...chartOpts, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: fmtM } } } }
+});
+</script>
+{% endblock %}

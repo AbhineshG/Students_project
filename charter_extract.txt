@@ -1,0 +1,24 @@
+=== PARAGRAPHS ===
+=== TABLES ===
+--- Table 1 ---
+Sl. No. | Name of the Project | Detailed Description | Suggested GenAI Tool(s)
+1 | AI-Driven Market Research | Students will use GenAI to collect, analyze, and summarize consumer trends for a chosen product category. They will generate insights and visual reports to support marketing decisions. | ChatGPT, Microsoft Copilot, Tableau AI
+2 | Customer Sentiment Analysis | Analyze social-media comments and product reviews using AI text-analysis tools to gauge customer sentiment and recommend improvements. | MonkeyLearn, Hugging Face Transformers
+3 | AI-Powered Business Plan Generator | Develop a complete business plan for a startup idea using GenAI to draft sections, financial projections, and visual pitch decks. | Notion AI, ChatGPT, Canva Magic Write
+4 | Smart Resume Builder | Create an AI-based resume generator that tailors resumes to specific job descriptions using NLP and prompt engineering. | Rezi AI, ChatGPT
+5 | AI-Based Advertising Copywriter | Generate persuasive ad copy and slogans for different platforms using GenAI, testing tone and audience engagement. | Jasper AI, Copilot for Microsoft Word
+6 | Predictive Sales Forecasting | Use AI models to forecast sales trends based on historical data and external factors like seasonality and market conditions. | Google Vertex AI, Microsoft Azure ML
+7 | AI-Enhanced Customer Support Chatbot | Design a chatbot prototype that answers FAQs and handles basic customer queries for a retail brand. | Dialogflow, Microsoft Copilot Studio
+8 | Generative Branding Toolkit | Develop a toolkit that uses GenAI to create logos, taglines, and brand stories for startups. | Adobe Firefly, Midjourney
+9 | AI-Driven Financial Advisor | Build a model that provides basic investment suggestions based on user profiles and market data. | ChatGPT Advanced Data Analysis, Excel Copilot
+10 | AI-Generated Training Modules | Create interactive learning content for employee onboarding using GenAI to design quizzes, videos, and summaries. | Synthesia, ChatGPT, Canva Video AI
+11 | Automated Competitor Analysis | Use GenAI to scrape and summarize competitor strategies, pricing, and positioning for a chosen industry. | ChatGPT Browse, Power BI Copilot
+12 | AI-Based Event Planner | Design an AI system that generates event plans, budgets, and promotional content for corporate events. | ChatGPT, Canva Magic Design
+13 | AI-Driven E-Commerce Product Recommender | Create a recommendation engine prototype that suggests products based on user preferences and browsing history. | TensorFlow, Amazon SageMaker
+14 | Generative AI for HR Analytics | Use AI to analyze employee data and predict attrition, engagement, and performance trends. | Power BI Copilot, ChatGPT
+15 | AI-Generated Sustainability Report | Generate a sustainability report for a company using AI to summarize data and visualize environmental impact. | ChatGPT, Tableau AI
+16 | AI-Powered Social Media Strategy | Develop a social-media content calendar and posts using GenAI to optimize engagement and reach. | ChatGPT, Canva Magic Post
+17 | AI-Assisted Consumer Behavior Study | Conduct a study on consumer decision-making using AI to analyze survey data and generate insights. | Google Colab, ChatGPT
+18 | AI-Generated Business Ethics Casebook | Compile ethical dilemmas in business and use GenAI to generate case analyses and solutions. | ChatGPT, Notion AI
+19 | AI-Enhanced Presentation Designer | Create a presentation generator that converts text briefs into professional slide decks. | Beautiful.ai, PowerPoint Copilot
+20 | AI-Driven Consumer Insights Dashboard | Build a dashboard that visualizes consumer data and trends using AI-powered analytics and visualization tools. | Power BI Copilot, Tableau AI

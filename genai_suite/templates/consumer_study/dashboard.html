@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+{% block title %}Consumer Behavior Study{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+  <span class="solution-tag">Solution 17</span>
+  <h1 class="h3 fw-bold">AI-Assisted Consumer Behavior Study</h1>
+  <p class="text-muted">ChatGPT-powered agent analyzes survey data on consumer decision-making and generates insights.</p>
+</div>
+
+{% if messages %}
+<div class="mb-3">
+  {% for message in messages %}
+  <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show py-2" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="stat-card"><div class="stat-value">{{ total_responses }}</div><div class="stat-label">Survey Responses</div></div></div>
+  <div class="col-md-3"><div class="stat-card"><div class="stat-value">{{ avg_satisfaction|floatformat:1 }}/5</div><div class="stat-label">Avg Satisfaction</div></div></div>
+  <div class="col-md-3"><div class="stat-card"><div class="stat-value">{{ insights|length }}</div><div class="stat-label">Behavior Insights</div></div></div>
+  <div class="col-md-3">
+    <div class="stat-card d-flex flex-column justify-content-center">
+      {% if ai_configured %}
+      <span class="badge bg-success mb-2">AI Agent Online</span>
+      {% else %}
+      <span class="badge bg-warning text-dark mb-2">Check .env for API key</span>
+      {% endif %}
+      <form method="post" action="{% url 'consumer_study:run_ai_analysis' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-teal btn-sm w-100">Run AI Analysis</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="chart-card"><h3 class="chart-title">Age Distribution</h3><canvas id="ageChart" height="200"></canvas></div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card"><h3 class="chart-title">Decision Factors</h3><canvas id="factorChart" height="200"></canvas></div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card"><h3 class="chart-title">Preferred Channel</h3><canvas id="channelChart" height="200"></canvas></div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="chart-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h3 class="chart-title mb-0">AI-Generated Insights</h3>
+        <small class="text-muted">Powered by ChatGPT Agent</small>
+      </div>
+      {% for ins in insights %}
+      <div class="insight-item mb-3 pb-3 border-bottom">
+        <div class="d-flex justify-content-between mb-1">
+          <strong>{{ ins.segment }}</strong>
+          <span>
+            {% if ins.is_ai_generated %}<span class="badge bg-teal me-1">AI</span>{% endif %}
+            <span class="badge bg-secondary">Impact {{ ins.impact_score }}</span>
+          </span>
+        </div>
+        <p class="small mb-1">{{ ins.insight }}</p>
+        <p class="small text-muted mb-0"><em>→ {{ ins.recommendation }}</em></p>
+      </div>
+      {% empty %}
+      <p class="text-muted small">No insights yet. Click <strong>Run AI Analysis</strong> to generate insights from survey data.</p>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="chart-card">
+      <h3 class="chart-title">Recent Survey Responses</h3>
+      <div class="table-responsive" style="max-height:320px;overflow-y:auto">
+        <table class="table table-sm table-hover">
+          <thead><tr><th>ID</th><th>Age</th><th>Income</th><th>Factor</th><th>Channel</th><th>Rating</th></tr></thead>
+          <tbody>
+            {% for r in recent_responses %}
+            <tr>
+              <td>{{ r.respondent_id }}</td>
+              <td>{{ r.age_group }}</td>
+              <td>{{ r.income_bracket }}</td>
+              <td>{{ r.decision_factor }}</td>
+              <td>{{ r.preferred_channel }}</td>
+              <td>{{ r.satisfaction_rating }}/5</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="chart-card agent-panel">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="chart-title mb-0">ChatGPT Consumer Behavior Agent</h3>
+      <small class="text-muted">Ask questions about survey data, segments, and decision patterns</small>
+    </div>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="clearChatBtn">Clear Chat</button>
+  </div>
+
+  <div class="agent-chat-window" id="chatWindow">
+    {% if chat_history %}
+      {% for msg in chat_history %}
+      <div class="chat-bubble chat-{{ msg.role }}">
+        <div class="chat-role">{% if msg.role == 'user' %}You{% else %}AI Agent{% endif %}</div>
+        <div class="chat-text">
+          {% if msg.role == 'assistant' and msg.html %}
+            {{ msg.html|safe }}
+          {% else %}
+            {{ msg.content|linebreaksbr }}
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="chat-placeholder text-muted small">
+        Try: "What age group is most price-sensitive?" or "Which channel should we invest in?"
+      </div>
+    {% endif %}
+  </div>
+
+  <form id="chatForm" class="agent-chat-form mt-3">
+    {% csrf_token %}
+    <div class="input-group">
+      <input type="text" id="chatInput" class="form-control" placeholder="Ask the AI agent about consumer behavior..." autocomplete="off">
+      <button type="submit" class="btn btn-teal" id="chatSendBtn">Send</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+new Chart(document.getElementById('ageChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for a in age_distribution %}'{{ a.age_group }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{ label: 'Responses', data: [{% for a in age_distribution %}{{ a.count }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: '#00B5AD' }]
+  },
+  options: { plugins: { legend: { display: false } } }
+});
+new Chart(document.getElementById('factorChart'), {
+  type: 'polarArea',
+  data: {
+    labels: [{% for f in decision_factors %}'{{ f.decision_factor }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{ data: [{% for f in decision_factors %}{{ f.count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+      backgroundColor: ['#00B5AD','#3D4F5F','#FF6358','#F5C518','#007A73','#6B7C8A'] }]
+  },
+  options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+});
+new Chart(document.getElementById('channelChart'), {
+  type: 'doughnut',
+  data: {
+    labels: [{% for c in channel_preference %}'{{ c.preferred_channel }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{ data: [{% for c in channel_preference %}{{ c.count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+      backgroundColor: ['#00B5AD','#3D4F5F','#FF6358','#F5C518'] }]
+  },
+  options: { plugins: { legend: { position: 'bottom' } } }
+});
+
+const chatWindow = document.getElementById('chatWindow');
+const chatForm = document.getElementById('chatForm');
+const chatInput = document.getElementById('chatInput');
+const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+function appendBubble(role, text, html) {
+  const placeholder = chatWindow.querySelector('.chat-placeholder');
+  if (placeholder) placeholder.remove();
+  const div = document.createElement('div');
+  div.className = 'chat-bubble chat-' + role;
+  div.innerHTML = '<div class="chat-role">' + (role === 'user' ? 'You' : 'AI Agent') + '</div><div class="chat-text"></div>';
+  const textEl = div.querySelector('.chat-text');
+  if (role === 'assistant' && html) {
+    textEl.innerHTML = html;
+  } else {
+    textEl.textContent = text;
+  }
+  chatWindow.appendChild(div);
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+if (chatForm) {
+  chatForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const message = chatInput.value.trim();
+    if (!message) return;
+    appendBubble('user', message);
+    chatInput.value = '';
+    chatInput.disabled = true;
+    document.getElementById('chatSendBtn').disabled = true;
+
+    try {
+      const res = await fetch('{% url "consumer_study:agent_chat" %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ message }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      appendBubble('assistant', data.reply, data.reply_html);
+    } catch (err) {
+      appendBubble('assistant', 'Error: ' + err.message);
+    } finally {
+      chatInput.disabled = false;
+      document.getElementById('chatSendBtn').disabled = false;
+      chatInput.focus();
+    }
+  });
+}
+
+document.getElementById('clearChatBtn')?.addEventListener('click', async () => {
+  await fetch('{% url "consumer_study:clear_chat" %}', {
+    method: 'POST',
+    headers: { 'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
+  });
+  chatWindow.innerHTML = '<div class="chat-placeholder text-muted small">Chat cleared. Ask a new question.</div>';
+});
+</script>
+{% endblock %}
